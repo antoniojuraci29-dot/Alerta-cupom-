@@ -1,0 +1,6 @@
+{
+  "name": "CupomAlerta",
+  "description": "Radar de cupons de desconto reais no Brasil com alertas personalizados e notificações em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

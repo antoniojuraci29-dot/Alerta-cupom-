@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">CupomAlerta</string>
+    <string name="app_subtitle">Radar de Cupons &amp; Alertas ao Vivo</string>
+    <string name="search_placeholder">Buscar lojas, marcas ou produtos...</string>
+    <string name="urgent_alert_label">ALERTA URGENTE</string>
+    <string name="favorite_store_alert_badge">Alerta de Loja Favorita</string>
+    <string name="recent_active_coupons">Cupons Recentes Ativos (Atualizado agora)</string>
+    <string name="live_badge">AO VIVO</string>
+    <string name="copy_action">Copiar</string>
+    <string name="copied_action">Copiado!</string>
+    <string name="copy_and_go_store">Copiar e Ir para Loja</string>
+    <string name="my_notification_alerts">Meus Alertas de Notificação</string>
+    <string name="create_new_coupon_alert">+ Criar Novo Alerta de Cupom</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_alerts">Alertas</string>
+    <string name="nav_saved">Salvos</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="auth_headline">Nunca mais perca um cupom relâmpago</string>
+    <string name="auth_subheadline">Monitore Mercado Livre, Amazon, Shopee, AliExpress, iFood e muito mais com alertas personalizados em tempo real.</string>
+    <string name="auth_sign_in_google">Entrar com Google</string>
+    <string name="auth_signing_in">Conectando conta...</string>
+    <string name="auth_badge_live">RADAR BRASIL 24/7</string>
+    <string name="filter_sheet_title">Filtros do Radar</string>
+    <string name="create_alert_title">Novo Alerta de Cupom</string>
+    <string name="save_alert_action">Salvar Alerta</string>
+    <string name="cd_notifications">Abrir notificações de cupons</string>
+    <string name="cd_saved">Abrir cupons salvos</string>
+    <string name="cd_filter_options">Abrir filtros avançados</string>
+    <string name="cd_clear_search">Limpar busca</string>
+    <string name="cd_bookmark_coupon">Salvar ou remover cupom dos favoritos</string>
+    <string name="cd_delete_alert">Excluir alerta</string>
+    <string name="cd_close">Fechar</string>
+    <string name="cd_share_coupon">Compartilhar cupom</string>
+</resources>

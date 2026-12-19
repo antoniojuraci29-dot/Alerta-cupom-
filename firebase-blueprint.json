@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences, notification settings, and coupon savings metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Private email address of the user."
+        },
+        "pushEnabled": {
+          "type": "boolean",
+          "description": "Whether real-time push notifications for matched coupons are enabled."
+        },
+        "urgentOnly": {
+          "type": "boolean",
+          "description": "Whether to notify only for urgent/high-value coupon alerts."
+        },
+        "totalCopiedCount": {
+          "type": "integer",
+          "description": "Total number of coupon codes copied by the user."
+        },
+        "estimatedSavingsBrl": {
+          "type": "number",
+          "description": "Estimated cumulative savings in BRL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() upon creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() upon update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "pushEnabled",
+        "urgentOnly",
+        "totalCopiedCount",
+        "estimatedSavingsBrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CouponAlertRule": {
+      "title": "CouponAlertRule",
+      "description": "User-defined custom monitoring rule for real-time coupon alerts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable alert label (store or product category)."
+        },
+        "store": {
+          "type": "string",
+          "description": "Target Brazilian retailer or 'Todas'."
+        },
+        "category": {
+          "type": "string",
+          "description": "Product category to watch."
+        },
+        "keyword": {
+          "type": "string",
+          "description": "Optional brand or product keyword filter."
+        },
+        "minDiscountValue": {
+          "type": "number",
+          "description": "Minimum discount amount (BRL or percentage). 0 means any discount."
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["FIXED_BRL", "PERCENT", "ANY"],
+          "description": "How minDiscountValue is evaluated."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the alert rule is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "store",
+        "category",
+        "minDiscountValue",
+        "discountType",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedCoupon": {
+      "title": "SavedCoupon",
+      "description": "A coupon bookmarked by the user for quick access.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "couponId": {
+          "type": "string",
+          "description": "Catalog identifier of the saved coupon."
+        },
+        "store": {
+          "type": "string",
+          "description": "Store name (e.g., Mercado Livre, Shopee, Amazon)."
+        },
+        "code": {
+          "type": "string",
+          "description": "Coupon code string."
+        },
+        "discountLabel": {
+          "type": "string",
+          "description": "Highlighted discount badge text."
+        },
+        "title": {
+          "type": "string",
+          "description": "Coupon headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Conditions and minimum spend details."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category label."
+        },
+        "storeUrl": {
+          "type": "string",
+          "description": "Target Brazilian store URL."
+        },
+        "expiresLabel": {
+          "type": "string",
+          "description": "Human-readable expiration text."
+        },
+        "successRate": {
+          "type": "integer",
+          "description": "Community verification percentage (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "couponId",
+        "store",
+        "code",
+        "discountLabel",
+        "title",
+        "subtitle",
+        "category",
+        "expiresLabel",
+        "successRate",
+        "createdAt"
+      ]
+    },
+    "AlertNotification": {
+      "title": "AlertNotification",
+      "description": "Real-time coupon alert notification delivered to a user's inbox.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "couponId": {
+          "type": "string",
+          "description": "Matched coupon identifier."
+        },
+        "alertRuleTitle": {
+          "type": "string",
+          "description": "Name of the rule or favorite store that triggered this alert."
+        },
+        "store": {
+          "type": "string",
+          "description": "Retailer name."
+        },
+        "code": {
+          "type": "string",
+          "description": "Coupon code."
+        },
+        "headline": {
+          "type": "string",
+          "description": "Notification summary headline."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Whether the user has viewed this alert."
+        },
+        "urgent": {
+          "type": "boolean",
+          "description": "Whether the alert is flagged as urgent."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "couponId",
+        "alertRuleTitle",
+        "store",
+        "code",
+        "headline",
+        "read",
+        "urgent",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, notification settings, and savings metrics."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/CouponAlertRule" },
+      "description": "Custom real-time coupon alert rules authored by the user."
+    },
+    "/users/{userId}/savedCoupons/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedCoupon" },
+      "description": "User's bookmarked coupons synced across devices."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AlertNotification" },
+      "description": "User's real-time coupon alert inbox with read/unread badge tracking."
+    }
+  }
+}

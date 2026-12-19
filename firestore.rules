@@ -1,0 +1,202 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             data.pushEnabled is bool &&
+             data.urgentOnly is bool &&
+             data.totalCopiedCount is int && data.totalCopiedCount >= 0 && data.totalCopiedCount <= 1000000 &&
+             data.estimatedSavingsBrl is number && data.estimatedSavingsBrl >= 0 && data.estimatedSavingsBrl <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAlertRule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.store is string && data.store.size() >= 1 && data.store.size() <= 50 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             (!('keyword' in data) || data.keyword == null || (data.keyword is string && data.keyword.size() <= 60)) &&
+             data.minDiscountValue is number && data.minDiscountValue >= 0 && data.minDiscountValue <= 50000 &&
+             data.discountType is string && data.discountType in ['FIXED_BRL', 'PERCENT', 'ANY'] &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedCoupon(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.couponId is string && data.couponId.size() >= 1 && data.couponId.size() <= 64 &&
+             data.store is string && data.store.size() >= 1 && data.store.size() <= 50 &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+             data.discountLabel is string && data.discountLabel.size() >= 1 && data.discountLabel.size() <= 60 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() <= 160 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             (!('storeUrl' in data) || data.storeUrl == null || (data.storeUrl is string && data.storeUrl.size() <= 300)) &&
+             data.expiresLabel is string && data.expiresLabel.size() >= 1 && data.expiresLabel.size() <= 60 &&
+             data.successRate is int && data.successRate >= 0 && data.successRate <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAlertNotification(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.couponId is string && data.couponId.size() >= 1 && data.couponId.size() <= 64 &&
+             data.alertRuleTitle is string && data.alertRuleTitle.size() >= 1 && data.alertRuleTitle.size() <= 80 &&
+             data.store is string && data.store.size() >= 1 && data.store.size() <= 50 &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+             data.headline is string && data.headline.size() >= 2 && data.headline.size() <= 140 &&
+             data.read is bool &&
+             data.urgent is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'pushEnabled', 'urgentOnly',
+                         'totalCopiedCount', 'estimatedSavingsBrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'pushEnabled', 'urgentOnly',
+                         'totalCopiedCount', 'estimatedSavingsBrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update notification preferences or display name
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'pushEnabled', 'urgentOnly', 'updatedAt']) ||
+                         // Action: Record copied coupon savings stats
+                         incoming().diff(existing()).affectedKeys().hasOnly(['totalCopiedCount', 'estimatedSavingsBrl', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: Custom Coupon Alert Rules
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'store', 'category',
+                           'minDiscountValue', 'discountType', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'store', 'category', 'keyword',
+                           'minDiscountValue', 'discountType', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAlertRule(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidAlertRule(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Toggle active switch
+                           incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']) ||
+                           // Action: Edit alert rule parameters
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'store', 'category', 'keyword',
+                             'minDiscountValue', 'discountType', 'active', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+
+      // Subcollection: Bookmarked / Saved Coupons
+      match /savedCoupons/{savedId} {
+        allow get: if isOwner(userId) && isValidId(savedId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(savedId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'couponId', 'store', 'code', 'discountLabel',
+                           'title', 'subtitle', 'category', 'expiresLabel', 'successRate', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'couponId', 'store', 'code', 'discountLabel',
+                           'title', 'subtitle', 'category', 'storeUrl', 'expiresLabel', 'successRate', 'createdAt'
+                         ]) &&
+                         isValidSavedCoupon(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(savedId);
+      }
+
+      // Subcollection: Real-time Alert Inbox Notifications
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'couponId', 'alertRuleTitle', 'store', 'code',
+                           'headline', 'read', 'urgent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'couponId', 'alertRuleTitle', 'store', 'code',
+                           'headline', 'read', 'urgent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAlertNotification(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidAlertNotification(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+  }
+}
